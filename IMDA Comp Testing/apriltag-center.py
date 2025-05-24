@@ -1,10 +1,32 @@
 from ugot import ugot
 import cv2
 import numpy as np
+import time
 
 got = ugot.UGOT()
 
+# Constants
+# Good values: SPEED = 15, SIDE_SPEED = 10
 SPEED = 15
+SIDE_SPEED = 10
+
+def pick_up():
+    got.mecanum_stop()
+    got.mechanical_joint_control(0, -20, -35, 500)
+    time.sleep(1)
+    got.mechanical_clamp_close()               # grab object
+    time.sleep(1)
+    got.mechanical_joint_control(0, 30, 30, 500)
+    time.sleep(1)
+    if got.get_apriltag_total_info():
+        got.screen_display_background(3)
+        got.mechanical_clamp_release()
+        return False
+    else:
+        got.screen_display_background(6)
+        got.mechanical_clamp_release()
+        return True 
+
 
 def main():
     # --------------------
@@ -15,6 +37,7 @@ def main():
     got.load_models(['apriltag_qrcode'])       # enable tag/QR detection
     got.mechanical_joint_control(0, 0, -20, 500)  # position arm
     got.mechanical_clamp_release()             # open gripper
+    got.screen_clear()
 
     # --------------------
     # 2. Seek-and-align loop
@@ -31,13 +54,16 @@ def main():
             # cx: center x position
             # distance: distance in meters to target
             _, cx, cy, h, w, _, distance, *_ = tags[0]
-            if distance < 0.22:
-                break
+            if distance < 0.19:
+                if pick_up():
+                    break
+                else:
+                    got.mecanum_move_speed_times(1, 30, 20, 1)
             # steer toward center
             if cx > 340:
-                got.mecanum_move_xyz(10, SPEED, 0)
+                got.mecanum_move_xyz(SIDE_SPEED, SPEED, 0)
             elif cx < 300:
-                got.mecanum_move_xyz(-10, SPEED, 0)
+                got.mecanum_move_xyz(-SIDE_SPEED, SPEED, 0)
             else:
                 got.mecanum_move_xyz(0, SPEED, 0)
 
@@ -66,11 +92,8 @@ def main():
     # --------------------
     # 3. Grasp & finish
     # --------------------
-    got.mecanum_stop()
-    got.mechanical_clamp_close()               # grab object
     cv2.destroyAllWindows()
-    got.play_audio_tts("Finished", 0, True)    # announce
-    got.mechanical_clamp_release()             # release gripper
+
 
 if __name__ == "__main__":
     main()
