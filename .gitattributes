@@ -1,0 +1,6 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Strip Jupyter notebook outputs on commit (requires nbstripout, see git config filter.nbstripout)
+*.ipynb filter=nbstripout
+*.ipynb diff=ipynb
